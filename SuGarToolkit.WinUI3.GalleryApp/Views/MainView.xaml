@@ -9,6 +9,10 @@
 	xmlns:vm="using:SuGarToolkit.WinUI3.GalleryApp.ViewModels"
 	mc:Ignorable="d">
 
+	<UserControl.Resources>
+		<local:ElementThemeToDisplayTextConverter x:Key="ElementThemeToDisplayTextConverter" />
+	</UserControl.Resources>
+
 	<UserControl.DataContext>
 		<vm:MainViewModel x:Name="ViewModel" x:FieldModifier="internal" />
 	</UserControl.DataContext>
@@ -19,9 +23,18 @@
 		IsSettingsVisible="False"
 		MenuItemsSource="{x:Bind ViewModel.Pages}"
 		SelectionChanged="OnNavigationViewSelectionChanged">
-		<NavigationView.PaneCustomContent>
-			<ComboBox x:Name="themeComboBox" />
-		</NavigationView.PaneCustomContent>
+		<NavigationView.PaneHeader>
+			<ComboBox
+				x:Name="themeComboBox"
+				Margin="8,0"
+				VerticalAlignment="Center">
+				<ComboBox.ItemTemplate>
+					<DataTemplate x:DataType="ElementTheme">
+						<TextBlock Text="{x:Bind Converter={StaticResource ElementThemeToDisplayTextConverter}}" />
+					</DataTemplate>
+				</ComboBox.ItemTemplate>
+			</ComboBox>
+		</NavigationView.PaneHeader>
 		<NavigationView.MenuItemTemplate>
 			<DataTemplate x:DataType="vm:PageViewModel">
 				<NavigationViewItem Content="{x:Bind Name}" />
