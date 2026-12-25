@@ -452,7 +452,6 @@ public partial class WindowedContentDialog : DependencyObject, IContentDialog, I
 
     private readonly ContentDialogView _view = new();
     private DialogWindowBase? _window;
-    private TaskCompletionSource<ContentDialogResult>? _taskCompletionSource;
 
     public event EventHandler? PrimaryButtonClick;
     public event EventHandler? SecondaryButtonClick;
@@ -472,19 +471,19 @@ public partial class WindowedContentDialog : DependencyObject, IContentDialog, I
 
     private void OnPrimaryButtonClick(object? sender, EventArgs e)
     {
-        _window!.TryClose();
+        _window!.Close();
         PrimaryButtonClick?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnSecondaryButtonClick(object? sender, EventArgs e)
     {
-        _window!.TryClose();
+        _window!.Close();
         SecondaryButtonClick?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnCloseButtonClick(object? sender, EventArgs e)
     {
-        _window!.TryClose();
+        _window!.Close();
         CloseButtonClick?.Invoke(this, EventArgs.Empty);
     }
 }

@@ -134,6 +134,6 @@ public partial class MessageBox : DependencyObject
 
     private void OnResultChanged(object? sender, EventArgs e)
     {
-        _window.TryClose();
+        _window.Close();
     }
 }

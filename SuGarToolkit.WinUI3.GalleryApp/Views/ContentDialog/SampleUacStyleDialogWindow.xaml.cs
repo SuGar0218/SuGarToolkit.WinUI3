@@ -13,11 +13,11 @@ public sealed partial class SampleUacStyleDialogWindow : UacStyleDialogWindow
 
     private void UacStyleDialogWindow_PrimaryButtonClick(object sender, EventArgs e)
     {
-        TryClose();
+        Close();
     }
 
     private void UacStyleDialogWindow_CloseButtonClick(object sender, EventArgs e)
     {
-        TryClose();
+        Close();
     }
 }

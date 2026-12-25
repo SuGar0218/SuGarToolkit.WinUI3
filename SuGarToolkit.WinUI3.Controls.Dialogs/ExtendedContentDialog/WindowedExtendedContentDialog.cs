@@ -504,19 +504,19 @@ public partial class WindowedExtendedContentDialog : DependencyObject, IExtended
 
     private void OnPrimaryButtonClick(object? sender, EventArgs e)
     {
-        _window!.TryClose();
+        _window!.Close();
         PrimaryButtonClick?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnSecondaryButtonClick(object? sender, EventArgs e)
     {
-        _window!.TryClose();
+        _window!.Close();
         SecondaryButtonClick?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnCloseButtonClick(object? sender, EventArgs e)
     {
-        _window!.TryClose();
+        _window!.Close();
         CloseButtonClick?.Invoke(this, EventArgs.Empty);
     }
 }

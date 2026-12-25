@@ -8,24 +8,22 @@ public static class WindowDwmAttributesExtensions
 {
     extension(Window window)
     {
-        public Color? BorderColor() => Win32DwmWindowAttributes.GetBorderColor(window.Handle());
-        public void BorderColor(Color? color) => Win32DwmWindowAttributes.SetBorderColor(window.Handle(), color);
+        public Color? BorderColor() => window.AppWindow.BorderColor();
+        public void BorderColor(Color? color) => window.AppWindow.BorderColor(color);
 
-        public Color? TitleBarColor() => Win32DwmWindowAttributes.GetTitleBarColor(window.Handle());
-        public void TitleBarColor(Color? color) => Win32DwmWindowAttributes.SetTitleBarColor(window.Handle(), color);
+        public Color? TitleBarColor() => window.AppWindow.TitleBarColor();
+        public void TitleBarColor(Color? color) => window.AppWindow.TitleBarColor(color);
 
-        public Color? TitleTextColor() => Win32DwmWindowAttributes.GetTitleTextColor(window.Handle());
-        public void TitleTextColor(Color? color) => Win32DwmWindowAttributes.SetTitleTextColor(window.Handle(), color);
+        public Color? TitleTextColor() => window.AppWindow.TitleTextColor();
+        public void TitleTextColor(Color? color) => window.AppWindow.TitleTextColor(color);
 
-        public WindowSystemBackdrop DwmSystemBackdrop() => Win32DwmWindowAttributes.GetSystemBackdrop(window.Handle());
-        public void DwmSystemBackdrop(WindowSystemBackdrop systemBackdrop) => Win32DwmWindowAttributes.SetSystemBackdrop(window.Handle(), systemBackdrop);
+        public WindowSystemBackdrop DwmSystemBackdrop() => window.AppWindow.DwmSystemBackdrop();
+        public void DwmSystemBackdrop(WindowSystemBackdrop systemBackdrop) => window.AppWindow.DwmSystemBackdrop(systemBackdrop);
 
-        public WindowCornerRoundness CornerRoundness() => Win32DwmWindowAttributes.GetCornerRoundness(window.Handle());
-        public void CornerRoundness(WindowCornerRoundness cornerRoundness) => Win32DwmWindowAttributes.SetCornerRoundness(window.Handle(), cornerRoundness);
+        public WindowCornerRoundness CornerRoundness() => window.AppWindow.CornerRoundness();
+        public void CornerRoundness(WindowCornerRoundness cornerRoundness) => window.AppWindow.CornerRoundness(cornerRoundness);
 
-        public bool AutoDarkMode() => Win32DwmWindowAttributes.GetIsDarkMode(window.Handle());
-        public void IsDarkMode(bool enable) => Win32DwmWindowAttributes.SetIsDarkMode(window.Handle(), enable);
-
-        private nint Handle() => WinRT.Interop.WindowNative.GetWindowHandle(window);
+        public bool IsDarkMode() => window.AppWindow.IsDarkMode();
+        public void IsDarkMode(bool enable) => window.AppWindow.IsDarkMode(enable);
     }
 }

@@ -26,23 +26,72 @@ public partial class ContentWindow : ContentControl
     {
         DefaultStyleKey = typeof(ContentWindow);
         _window = window;
+        _window.Activated += OnWindowActivated;
+        _window.Content = this;
+        _window.AppWindow.Changed += OnAppWindowChanged;
+        _window.AppWindow.Closing += OnAppWindowClosing;
         _hwnd = new HWND(Win32Interop.GetWindowFromWindowId(_window.AppWindow.Id));
         _styleHelper = new WindowStyleHelper(_hwnd);
         _subclassProcHelper = new WindowSubclassProcHelper(_hwnd);
         _subclassProcHelper.AddSubclassProc(BaseSubclassProc);
         Loaded += OnLoaded;
-        Window.AppWindow.Changed += OnAppWindowStateChanged;
-        Window.AppWindow.Closing += OnAppWindowClosing;
-        Window.AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
-        Window.Activated += OnWindowActivated;
-        Window.Content = this;
         RegisterPropertyChangedCallback(RequestedThemeProperty, OnRequestedThemeChanged);
+        RegisterPropertyChangedCallback(WidthProperty, OnWidthChanged);
+        RegisterPropertyChangedCallback(HeightProperty, OnHeightChanged);
+        RegisterPropertyChangedCallback(MaxWidthProperty, OnMaxWidthChanged);
+        RegisterPropertyChangedCallback(MinWidthProperty, OnMinWidthChanged);
+        RegisterPropertyChangedCallback(MaxHeightProperty, OnMaxHeightChanged);
+        RegisterPropertyChangedCallback(MinHeightProperty, OnMinHeightChanged);
     }
 
     private readonly Window _window;
     private readonly HWND _hwnd;
     private readonly WindowStyleHelper _styleHelper;
     private readonly WindowSubclassProcHelper _subclassProcHelper;
+
+    private static void OnWidthChanged(DependencyObject d, DependencyProperty p)
+    {
+        ContentWindow self = (ContentWindow) d;
+        if (!self.IsLoaded)
+            return;
+
+        double newWidth = (double) d.GetValue(p);
+        self.Resize(new Size(newWidth, self.Height));
+    }
+
+    private static void OnHeightChanged(DependencyObject d, DependencyProperty p)
+    {
+        ContentWindow self = (ContentWindow) d;
+        if (!self.IsLoaded)
+            return;
+
+        double newHeight = (double) d.GetValue(p);
+        self.Resize(new Size(self.Width, newHeight));
+    }
+
+    private static void OnMinWidthChanged(DependencyObject d, DependencyProperty p)
+    {
+        ContentWindow self = (ContentWindow) d;
+        (self.AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumWidth = self.DipToPixel((double) d.GetValue(p));
+    }
+
+    private static void OnMaxWidthChanged(DependencyObject d, DependencyProperty p)
+    {
+        ContentWindow self = (ContentWindow) d;
+        (self.AppWindow.Presenter as OverlappedPresenter)?.PreferredMaximumWidth = self.DipToPixel((double) d.GetValue(p));
+    }
+
+    private static void OnMinHeightChanged(DependencyObject d, DependencyProperty p)
+    {
+        ContentWindow self = (ContentWindow) d;
+        (self.AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumHeight = self.DipToPixel((double) d.GetValue(p));
+    }
+
+    private static void OnMaxHeightChanged(DependencyObject d, DependencyProperty p)
+    {
+        ContentWindow self = (ContentWindow) d;
+        (self.AppWindow.Presenter as OverlappedPresenter)?.PreferredMaximumHeight = self.DipToPixel((double) d.GetValue(p));
+    }
 
     #region DependencyProperty
 
@@ -85,126 +134,6 @@ public partial class ContentWindow : ContentControl
         new PropertyMetadata(true, OnCanResizeChanged)
     );
 
-    public new double Width
-    {
-        get => (double) GetValue(WidthProperty);
-        set => SetValue(WidthProperty, value);
-    }
-
-    public static new readonly DependencyProperty WidthProperty = DependencyProperty.Register(
-        nameof(Width),
-        typeof(double),
-        typeof(ContentWindow),
-        new PropertyMetadata(double.NaN, OnWidthChanged)
-    );
-
-    private static void OnWidthChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        ContentWindow self = (ContentWindow) d;
-        if (!self.IsLoaded)
-            return;
-        double newWidth = (double) e.NewValue;
-        self.Resize(new Size(newWidth, self.Height));
-    }
-
-    public new double Height
-    {
-        get => (double) GetValue(HeightProperty);
-        set => SetValue(HeightProperty, value);
-    }
-
-    public static new readonly DependencyProperty HeightProperty = DependencyProperty.Register(
-        nameof(Height),
-        typeof(double),
-        typeof(ContentWindow),
-        new PropertyMetadata(double.NaN, OnHeightChanged)
-    );
-
-    private static void OnHeightChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        ContentWindow self = (ContentWindow) d;
-        if (!self.IsLoaded)
-            return;
-        double newHeight = (double) e.NewValue;
-        self.Resize(new Size(self.Width, newHeight));
-    }
-
-    public new double MinWidth
-    {
-        get => (double) GetValue(MinWidthProperty);
-        set => SetValue(MinWidthProperty, value);
-    }
-
-    public static new readonly DependencyProperty MinWidthProperty = DependencyProperty.Register(
-        nameof(MinWidth),
-        typeof(double),
-        typeof(ContentWindow),
-        new PropertyMetadata(0, OnMinWidthChanged)
-    );
-
-    private static void OnMinWidthChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        ContentWindow self = (ContentWindow) d;
-        (self.Window.AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumWidth = self.DipToPixel((double) e.NewValue);
-    }
-
-    public new double MaxWidth
-    {
-        get => (double) GetValue(MaxWidthProperty);
-        set => SetValue(MaxWidthProperty, value);
-    }
-
-    public static new readonly DependencyProperty MaxWidthProperty = DependencyProperty.Register(
-        nameof(MaxWidth),
-        typeof(double),
-        typeof(ContentWindow),
-        new PropertyMetadata(double.PositiveInfinity, OnMaxWidthChanged)
-    );
-
-    private static void OnMaxWidthChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        ContentWindow self = (ContentWindow) d;
-        (self.Window.AppWindow.Presenter as OverlappedPresenter)?.PreferredMaximumWidth = self.DipToPixel((double) e.NewValue);
-    }
-
-    public new double MinHeight
-    {
-        get => (double) GetValue(MinHeightProperty);
-        set => SetValue(MinHeightProperty, value);
-    }
-
-    public static new readonly DependencyProperty MinHeightProperty = DependencyProperty.Register(
-        nameof(MinHeight),
-        typeof(double),
-        typeof(ContentWindow),
-        new PropertyMetadata(0, OnMinHeightChanged)
-    );
-
-    private static void OnMinHeightChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        ContentWindow self = (ContentWindow) d;
-        (self.Window.AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumHeight = self.DipToPixel((double) e.NewValue);
-    }
-
-    public new double MaxHeight
-    {
-        get => (double) GetValue(MaxHeightProperty);
-        set => SetValue(MaxHeightProperty, value);
-    }
-
-    public static new readonly DependencyProperty MaxHeightProperty = DependencyProperty.Register(
-        nameof(MaxHeight),
-        typeof(double),
-        typeof(ContentWindow),
-        new PropertyMetadata(double.PositiveInfinity, OnMaxHeightChanged)
-    );
-
-    private static void OnMaxHeightChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        ContentWindow self = (ContentWindow) d;
-        (self.Window.AppWindow.Presenter as OverlappedPresenter)?.PreferredMaximumHeight = self.DipToPixel((double) e.NewValue);
-    }
-
     public bool SizeToContent
     {
         get => (bool) GetValue(SizeToContentProperty);
@@ -217,6 +146,48 @@ public partial class ContentWindow : ContentControl
         typeof(ContentWindow),
         new PropertyMetadata(default(bool))
     );
+
+    public WindowState WindowState
+    {
+        get => (WindowState) GetValue(WindowStateProperty);
+        set => SetValue(WindowStateProperty, value);
+    }
+
+    public static readonly DependencyProperty WindowStateProperty = DependencyProperty.Register(
+        nameof(WindowState),
+        typeof(WindowState),
+        typeof(ContentWindow),
+        new PropertyMetadata(default(WindowState), (d, e) => ((ContentWindow) d).OnWindowStateChanged(e))
+    );
+
+    private bool _isWindowStatePassiveChanging;
+
+    private void OnWindowStateChanged(DependencyPropertyChangedEventArgs e)
+    {
+        if ((WindowState) e.OldValue == (WindowState) e.NewValue)
+            return;
+
+        if (_isWindowStatePassiveChanging)
+            return;
+
+        if (AppWindow.Presenter is OverlappedPresenter overlappedPresenter)
+        {
+            switch ((WindowState) e.NewValue)
+            {
+                case WindowState.Normal:
+                    overlappedPresenter.Restore();
+                    break;
+                case WindowState.Minimized:
+                    overlappedPresenter.Minimize();
+                    break;
+                case WindowState.Maximized:
+                    overlappedPresenter.Maximize();
+                    break;
+                default:
+                    throw new InvalidOperationException(nameof(WindowState) + " is invalid");
+            }
+        }
+    }
 
     public WindowStartupLocation StartupLocation
     {
@@ -249,11 +220,11 @@ public partial class ContentWindow : ContentControl
         ContentWindow self = (ContentWindow) d;
         if (e.NewValue is null)
         {
-            self.Window.Title = string.Empty;
+            self.AppWindow.Title = string.Empty;
         }
         else
         {
-            self.Window.Title = (string) e.NewValue;
+            self.AppWindow.Title = (string) e.NewValue;
         }
     }
 
@@ -273,7 +244,7 @@ public partial class ContentWindow : ContentControl
     private static void OnSystemBackdropChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        self.Window.SystemBackdrop = (SystemBackdrop?) e.NewValue;
+        self._window.SystemBackdrop = (SystemBackdrop?) e.NewValue;
     }
 
     public bool ExtendsContentIntoTitleBar
@@ -295,23 +266,23 @@ public partial class ContentWindow : ContentControl
         bool newValue = (bool) e.NewValue;
         if (newValue)
         {
-            self.Window.AppWindow.TitleBar.ButtonBackgroundColor = self.TitleBarButtonBackgroundColor;
-            self.Window.AppWindow.TitleBar.ButtonForegroundColor = self.TitleBarButtonForegroundColor;
-            self.Window.AppWindow.TitleBar.ButtonHoverBackgroundColor = self.TitleBarButtonHoverBackgroundColor;
-            self.Window.AppWindow.TitleBar.ButtonHoverForegroundColor = self.TitleBarButtonHoverForegroundColor;
-            self.Window.AppWindow.TitleBar.ButtonPressedBackgroundColor = self.TitleBarButtonPressedBackgroundColor;
-            self.Window.AppWindow.TitleBar.ButtonPressedForegroundColor = self.TitleBarButtonPressedForegroundColor;
+            self.AppWindow.TitleBar.ButtonBackgroundColor = self.TitleBarButtonBackgroundColor;
+            self.AppWindow.TitleBar.ButtonForegroundColor = self.TitleBarButtonForegroundColor;
+            self.AppWindow.TitleBar.ButtonHoverBackgroundColor = self.TitleBarButtonHoverBackgroundColor;
+            self.AppWindow.TitleBar.ButtonHoverForegroundColor = self.TitleBarButtonHoverForegroundColor;
+            self.AppWindow.TitleBar.ButtonPressedBackgroundColor = self.TitleBarButtonPressedBackgroundColor;
+            self.AppWindow.TitleBar.ButtonPressedForegroundColor = self.TitleBarButtonPressedForegroundColor;
         }
         else
         {
-            self.Window.AppWindow.TitleBar.ButtonBackgroundColor = null;
-            self.Window.AppWindow.TitleBar.ButtonForegroundColor = null;
-            self.Window.AppWindow.TitleBar.ButtonHoverBackgroundColor = null;
-            self.Window.AppWindow.TitleBar.ButtonHoverForegroundColor = null;
-            self.Window.AppWindow.TitleBar.ButtonPressedBackgroundColor = null;
-            self.Window.AppWindow.TitleBar.ButtonPressedForegroundColor = null;
+            self.AppWindow.TitleBar.ButtonBackgroundColor = null;
+            self.AppWindow.TitleBar.ButtonForegroundColor = null;
+            self.AppWindow.TitleBar.ButtonHoverBackgroundColor = null;
+            self.AppWindow.TitleBar.ButtonHoverForegroundColor = null;
+            self.AppWindow.TitleBar.ButtonPressedBackgroundColor = null;
+            self.AppWindow.TitleBar.ButtonPressedForegroundColor = null;
         }
-        self.Window.ExtendsContentIntoTitleBar = newValue;
+        self._window.ExtendsContentIntoTitleBar = newValue;
     }
 
     public TitleBarHeightOption TitleBarHeightOption
@@ -330,7 +301,7 @@ public partial class ContentWindow : ContentControl
     private static void OnTitleBarHeightOptionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        self.Window.AppWindow.TitleBar.PreferredHeightOption = (TitleBarHeightOption) e.NewValue;
+        self.AppWindow.TitleBar.PreferredHeightOption = (TitleBarHeightOption) e.NewValue;
     }
 
     public Color TitleBarButtonBackgroundColor
@@ -349,10 +320,10 @@ public partial class ContentWindow : ContentControl
     private static void OnTitleBarButtonBackgroundColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        if (self.Window.ExtendsContentIntoTitleBar)
+        if (self._window.ExtendsContentIntoTitleBar)
         {
             Color newColor = (Color) e.NewValue;
-            self.Window.AppWindow.TitleBar.ButtonBackgroundColor = newColor.A == 0 ? null : newColor;
+            self.AppWindow.TitleBar.ButtonBackgroundColor = newColor.A == 0 ? null : newColor;
         }
     }
 
@@ -372,10 +343,10 @@ public partial class ContentWindow : ContentControl
     private static void OnTitleBarButtonForegroundColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        if (self.Window.ExtendsContentIntoTitleBar)
+        if (self._window.ExtendsContentIntoTitleBar)
         {
             Color newColor = (Color) e.NewValue;
-            self.Window.AppWindow.TitleBar.ButtonForegroundColor = newColor.A == 0 ? null : newColor;
+            self.AppWindow.TitleBar.ButtonForegroundColor = newColor.A == 0 ? null : newColor;
         }
     }
 
@@ -395,10 +366,10 @@ public partial class ContentWindow : ContentControl
     private static void OnTitleBarButtonHoverBackgroundColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        if (self.Window.ExtendsContentIntoTitleBar)
+        if (self._window.ExtendsContentIntoTitleBar)
         {
             Color newColor = (Color) e.NewValue;
-            self.Window.AppWindow.TitleBar.ButtonHoverBackgroundColor = newColor.A == 0 ? null : newColor;
+            self.AppWindow.TitleBar.ButtonHoverBackgroundColor = newColor.A == 0 ? null : newColor;
         }
     }
 
@@ -418,10 +389,10 @@ public partial class ContentWindow : ContentControl
     private static void OnTitleBarButtonHoverForegroundColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        if (self.Window.ExtendsContentIntoTitleBar)
+        if (self._window.ExtendsContentIntoTitleBar)
         {
             Color newColor = (Color) e.NewValue;
-            self.Window.AppWindow.TitleBar.ButtonHoverForegroundColor = newColor.A == 0 ? null : newColor;
+            self.AppWindow.TitleBar.ButtonHoverForegroundColor = newColor.A == 0 ? null : newColor;
         }
     }
 
@@ -441,10 +412,10 @@ public partial class ContentWindow : ContentControl
     private static void OnTitleBarButtonPressedBackgroundColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        if (self.Window.ExtendsContentIntoTitleBar)
+        if (self._window.ExtendsContentIntoTitleBar)
         {
             Color newColor = (Color) e.NewValue;
-            self.Window.AppWindow.TitleBar.ButtonPressedBackgroundColor = newColor.A == 0 ? null : newColor;
+            self.AppWindow.TitleBar.ButtonPressedBackgroundColor = newColor.A == 0 ? null : newColor;
         }
     }
 
@@ -464,10 +435,10 @@ public partial class ContentWindow : ContentControl
     private static void OnTitleBarButtonPressedForegroundColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        if (self.Window.ExtendsContentIntoTitleBar)
+        if (self._window.ExtendsContentIntoTitleBar)
         {
             Color newColor = (Color) e.NewValue;
-            self.Window.AppWindow.TitleBar.ButtonPressedForegroundColor = newColor.A == 0 ? null : newColor;
+            self.AppWindow.TitleBar.ButtonPressedForegroundColor = newColor.A == 0 ? null : newColor;
         }
     }
 
@@ -487,7 +458,25 @@ public partial class ContentWindow : ContentControl
     private static void OnShowInTaskbarChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
-        self.Window.AppWindow.IsShownInSwitchers = (bool) e.NewValue;
+        self.AppWindow.IsShownInSwitchers = (bool) e.NewValue;
+    }
+
+    public bool IsAlwaysOnTop
+    {
+        get => (bool) GetValue(IsAlwaysOnTopProperty);
+        set => SetValue(IsAlwaysOnTopProperty, value);
+    }
+
+    public static readonly DependencyProperty IsAlwaysOnTopProperty = DependencyProperty.Register(
+        nameof(IsAlwaysOnTop),
+        typeof(bool),
+        typeof(ContentWindow),
+        new PropertyMetadata(default(bool), (d, e) => ((ContentWindow) d).OnIsAlwaysOnTopChanged(e))
+    );
+
+    private void OnIsAlwaysOnTopChanged(DependencyPropertyChangedEventArgs e)
+    {
+        (AppWindow.Presenter as OverlappedPresenter)?.IsAlwaysOnTop = (bool) e.NewValue;
     }
 
     private static void OnCanMinimizeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -495,7 +484,7 @@ public partial class ContentWindow : ContentControl
         ContentWindow self = (ContentWindow) d;
         bool canMinimize = (bool) e.NewValue;
         self._styleHelper.CanMinimize = canMinimize;
-        (self.Window.AppWindow.Presenter as OverlappedPresenter)?.IsMinimizable = canMinimize;
+        (self.AppWindow.Presenter as OverlappedPresenter)?.IsMinimizable = canMinimize;
     }
 
     private static void OnCanMaximizeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -503,14 +492,14 @@ public partial class ContentWindow : ContentControl
         ContentWindow self = (ContentWindow) d;
         bool canMaximize = (bool) e.NewValue;
         self._styleHelper.CanMaximize = canMaximize;
-        (self.Window.AppWindow.Presenter as OverlappedPresenter)?.IsMaximizable = canMaximize;
+        (self.AppWindow.Presenter as OverlappedPresenter)?.IsMaximizable = canMaximize;
     }
 
     private static void OnCanResizeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ContentWindow self = (ContentWindow) d;
         bool canResize = (bool) e.NewValue;
-        (self.Window.AppWindow.Presenter as OverlappedPresenter)?.IsResizable = canResize;
+        (self.AppWindow.Presenter as OverlappedPresenter)?.IsResizable = canResize;
     }
 
     /// <summary>
@@ -536,7 +525,7 @@ public partial class ContentWindow : ContentControl
     {
         ContentWindow self = (ContentWindow) d;
         Color? color = (Color?) e.NewValue;
-        self.Window.BorderColor(color);
+        self.AppWindow.BorderColor(color);
     }
 
     /// <summary>
@@ -562,31 +551,18 @@ public partial class ContentWindow : ContentControl
     {
         ContentWindow self = (ContentWindow) d;
         WindowCornerRoundness cornerRoundness = (WindowCornerRoundness) e.NewValue;
-        self.Window.CornerRoundness(cornerRoundness);
+        self.AppWindow.CornerRoundness(cornerRoundness);
     }
 
     #endregion
 
-    public event EventHandler? StateChanged;
     public event EventHandler? Activated;
     public event EventHandler? Deactivated;
     public event EventHandler? Closed;
     public event CancelEventHandler? Closing;
+    public event EventHandler<WindowMessageReceivedEventArgs>? WindowMessageReceived;
 
-    public Window Window => _window;
-
-    public WindowState WindowState
-    {
-        get => field;
-        private set
-        {
-            if (field == value)
-                return;
-
-            field = value;
-            StateChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
+    public AppWindow AppWindow => _window.AppWindow;
 
     public AppWindow? OwnerAppWindow
     {
@@ -636,16 +612,16 @@ public partial class ContentWindow : ContentControl
                     break;
             }
         }
-        Window.AppWindow.Show();
+        AppWindow.Show();
         Activate();
     }
 
     private void MoveToCenterScreen()
     {
-        DisplayArea displayArea = DisplayArea.GetFromWindowId(Window.AppWindow.Id, DisplayAreaFallback.Primary);
-        Window.AppWindow.Move(new PointInt32(
-            (displayArea.OuterBounds.Width - Window.AppWindow.Size.Width) / 2,
-            (displayArea.OuterBounds.Height - Window.AppWindow.Size.Height) / 2)
+        DisplayArea displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+        AppWindow.Move(new PointInt32(
+            (displayArea.OuterBounds.Width - AppWindow.Size.Width) / 2,
+            (displayArea.OuterBounds.Height - AppWindow.Size.Height) / 2)
         );
     }
 
@@ -656,9 +632,9 @@ public partial class ContentWindow : ContentControl
             MoveToCenterScreen();
             return;
         }
-        Window.AppWindow.Move(new PointInt32(
-            OwnerAppWindow.Position.X + (OwnerAppWindow.Size.Width - Window.AppWindow.Size.Width) / 2,
-            OwnerAppWindow.Position.Y + (OwnerAppWindow.Size.Height - Window.AppWindow.Size.Height) / 2)
+        AppWindow.Move(new PointInt32(
+            OwnerAppWindow.Position.X + (OwnerAppWindow.Size.Width - AppWindow.Size.Width) / 2,
+            OwnerAppWindow.Position.Y + (OwnerAppWindow.Size.Height - AppWindow.Size.Height) / 2)
         );
     }
 
@@ -683,7 +659,7 @@ public partial class ContentWindow : ContentControl
         }
         if (OwnerAppWindow is not null)
         {
-            (Window.AppWindow.Presenter as OverlappedPresenter)?.IsModal = true;
+            (AppWindow.Presenter as OverlappedPresenter)?.IsModal = true;
         }
         Show();
         return taskCompletionSource.Task;
@@ -691,7 +667,7 @@ public partial class ContentWindow : ContentControl
 
     public void Hide()
     {
-        Window.AppWindow.Hide();
+        AppWindow.Hide();
     }
 
     public void Activate()
@@ -699,41 +675,11 @@ public partial class ContentWindow : ContentControl
         _shouldShow = true;
         if (IsLoaded)
         {
-            Window.Activate();
+            _window.Activate();
         }
     }
 
-    public bool TryMinimize()
-    {
-        CancelEventArgs e = new(false);
-        OnMinimizing(e);
-        if (e.Cancel)
-            return false;
-        (Window.AppWindow.Presenter as OverlappedPresenter)?.Maximize();
-        return true;
-    }
-
-    public bool TryMaximize()
-    {
-        CancelEventArgs e = new(false);
-        OnMaximizing(e);
-        if (e.Cancel)
-            return false;
-        (Window.AppWindow.Presenter as OverlappedPresenter)?.Minimize();
-        return true;
-    }
-
-    public bool TryRestore()
-    {
-        CancelEventArgs e = new(false);
-        OnRestoring(e);
-        if (e.Cancel)
-            return false;
-        (Window.AppWindow.Presenter as OverlappedPresenter)?.Restore();
-        return true;
-    }
-
-    public bool TryClose()
+    public bool Close()
     {
         CancelEventArgs e = new(false);
         OnClosing(e);
@@ -750,28 +696,8 @@ public partial class ContentWindow : ContentControl
             nint ownerHwnd = Win32Interop.GetWindowFromWindowId(OwnerAppWindow.Id);
             PInvoke.SetActiveWindow(new HWND(ownerHwnd));
         }
-        Window.AppWindow.Hide();
-        Window.Close();
-    }
-
-    public void EnterFullscreen()
-    {
-        if (Window.AppWindow.Presenter.Kind is not AppWindowPresenterKind.FullScreen)
-        {
-            Window.AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
-        }
-    }
-
-    public void ExitFullscreen()
-    {
-        if (Window.AppWindow.Presenter.Kind is AppWindowPresenterKind.FullScreen)
-        {
-            OverlappedPresenter presenter = OverlappedPresenter.Create();
-            presenter.IsMinimizable = CanMinimize;
-            presenter.IsMaximizable = CanMaximize;
-            presenter.IsResizable = CanResize;
-            Window.AppWindow.SetPresenter(presenter);
-        }
+        AppWindow.Hide();
+        _window.Close();
     }
 
     /// <summary>
@@ -781,20 +707,20 @@ public partial class ContentWindow : ContentControl
     /// <param name="size"></param>
     public void Resize(Size size)
     {
-        if (Window.ExtendsContentIntoTitleBar)
+        if (_window.ExtendsContentIntoTitleBar)
         {
-            Window.AppWindow.ResizeClient(new SizeInt32
+            AppWindow.ResizeClient(new SizeInt32
             (
-                _Width: IsValidLength(size.Width) ? DipToPixel(size.Width) : Window.AppWindow.ClientSize.Width,
-                _Height: IsValidLength(size.Height) ? DipToPixel(size.Height - 30) : Window.AppWindow.ClientSize.Height
+                _Width: IsValidLength(size.Width) ? DipToPixel(size.Width) : AppWindow.ClientSize.Width,
+                _Height: IsValidLength(size.Height) ? DipToPixel(size.Height - 30) : AppWindow.ClientSize.Height
             ));
         }
         else
         {
-            Window.AppWindow.ResizeClient(new SizeInt32
+            AppWindow.ResizeClient(new SizeInt32
             (
-                _Width: IsValidLength(size.Width) ? DipToPixel(size.Width) : Window.AppWindow.ClientSize.Width,
-                _Height: IsValidLength(size.Height) ? DipToPixel(size.Height) : Window.AppWindow.ClientSize.Height
+                _Width: IsValidLength(size.Width) ? DipToPixel(size.Width) : AppWindow.ClientSize.Width,
+                _Height: IsValidLength(size.Height) ? DipToPixel(size.Height) : AppWindow.ClientSize.Height
             ));
         }
     }
@@ -804,44 +730,12 @@ public partial class ContentWindow : ContentControl
         Resize(new Size(DesiredSize.Width, DesiredSize.Height));
     }
 
-    public void AddSubclassProc(WindowSubclassProc proc)
-    {
-        _subclassProcHelper.AddSubclassProc(proc);
-    }
-
-    public void RemoveSubclassProc(WindowSubclassProc proc)
-    {
-        _subclassProcHelper.RemoveSubclassProc(proc);
-    }
-
-    protected virtual void OnMinimizing(CancelEventArgs e)
-    {
-        if (!CanMinimize)
-        {
-            e.Cancel = true;
-            return;
-        }
-    }
-
-    protected virtual void OnMaximizing(CancelEventArgs e)
-    {
-        if (!CanMaximize)
-        {
-            e.Cancel = true;
-            return;
-        }
-    }
-
-    protected virtual void OnRestoring(CancelEventArgs e)
-    {
-    }
-
-    protected virtual void OnClosing(CancelEventArgs e)
+    private void OnClosing(CancelEventArgs e)
     {
         Closing?.Invoke(this, e);
     }
 
-    protected virtual void OnClosed()  // OnClosed is not triggered by Window.Closed because adding breakpoint in it may cause a crash
+    private void OnClosed()  // OnClosed is not triggered by Window.Closed because adding breakpoint in it may cause a crash
     {
         _subclassProcHelper.Dispose();
         Closed?.Invoke(this, EventArgs.Empty);
@@ -878,19 +772,26 @@ public partial class ContentWindow : ContentControl
 
     private static bool IsValidLength(double length) => double.IsNormal(length) && double.IsPositive(length);
 
-    private void OnAppWindowStateChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
-        if (args.DidSizeChange)
+        if (args.DidSizeChange || args.DidPresenterChange)
         {
-            if (sender.Presenter is OverlappedPresenter overlappedPresenter)
+            switch (sender.Presenter)
             {
-                WindowState = overlappedPresenter.State switch
-                {
-                    OverlappedPresenterState.Minimized => WindowState.Minimized,
-                    OverlappedPresenterState.Maximized => WindowState.Maximized,
-                    OverlappedPresenterState.Restored => WindowState.Normal,
-                    _ => throw new InvalidOperationException(nameof(OverlappedPresenterState))
-                };
+                case OverlappedPresenter overlappedPresenter:
+                    _isWindowStatePassiveChanging = true;
+                    WindowState = overlappedPresenter.State switch
+                    {
+                        OverlappedPresenterState.Minimized => WindowState.Minimized,
+                        OverlappedPresenterState.Maximized => WindowState.Maximized,
+                        OverlappedPresenterState.Restored => WindowState.Normal,
+                        _ => throw new InvalidOperationException(nameof(OverlappedPresenterState))
+                    };
+                    _isWindowStatePassiveChanging = false;
+                    break;
+
+                default:
+                    break;
             }
         }
     }
@@ -920,7 +821,7 @@ public partial class ContentWindow : ContentControl
     private void OnRequestedThemeChanged(DependencyObject d, DependencyProperty p)
     {
         ElementTheme theme = (ElementTheme) d.GetValue(p);
-        Window.AppWindow.TitleBar.PreferredTheme = theme switch
+        AppWindow.TitleBar.PreferredTheme = theme switch
         {
             ElementTheme.Default => TitleBarTheme.UseDefaultAppMode,
             ElementTheme.Light => TitleBarTheme.Light,
@@ -933,67 +834,23 @@ public partial class ContentWindow : ContentControl
 
     private nint BaseSubclassProc(nint hwnd, uint msg, nuint wParam, nint lParam, ref bool handled)
     {
-        CancelEventArgs e;
+        WindowMessageReceivedEventArgs e = new(hwnd, msg, wParam, lParam);
+        WindowMessageReceived?.Invoke(this, e);
+        if (e.Handled)
+        {
+            handled = true;
+            return e.Result;
+        }
         switch (msg)
         {
-            case WindowMessages.WM_SYSCOMMAND:
-                switch ((wParam & 0xFFF0))
-                {
-                    case SYS_COMMAND_WPARAM.SC_MINIMIZE:
-                        e = new CancelEventArgs(false);
-                        OnMinimizing(e);
-                        if (e.Cancel)
-                        {
-                            handled = true;
-                            return nint.Zero;
-                        }
-                        break;
-
-                    case SYS_COMMAND_WPARAM.SC_MAXIMIZE:
-                        e = new CancelEventArgs(false);
-                        OnMaximizing(e);
-                        if (e.Cancel)
-                        {
-                            handled = true;
-                            return nint.Zero;
-                        }
-                        break;
-
-                    case SYS_COMMAND_WPARAM.SC_RESTORE:
-                        e = new CancelEventArgs(false);
-                        OnRestoring(e);
-                        if (e.Cancel)
-                        {
-                            handled = true;
-                            return nint.Zero;
-                        }
-                        break;
-
-                    //case SYS_COMMAND_WPARAM.SC_CLOSE:
-                    //    e = new CancelEventArgs(false);
-                    //    OnClosing(e);
-                    //    if (e.Cancel)
-                    //    {
-                    //        handled = true;
-                    //        return nint.Zero;
-                    //    }
-                    //    WindowState = WindowState.Closed;
-                    //    break;
-
-                    default:
-                        break;
-                }
-                break;
-
             case WindowMessages.WM_CLOSE:
-                e = new CancelEventArgs(false);
-                OnClosing(e);
-                if (e.Cancel)
+                CancelEventArgs cancelEventArgs = new(cancel: false);
+                OnClosing(cancelEventArgs);
+                if (cancelEventArgs.Cancel)
                 {
                     handled = true;
                     return nint.Zero;
                 }
-                WindowState = WindowState.Closed;
                 break;
 
             case WindowMessages.WM_DESTROY:
